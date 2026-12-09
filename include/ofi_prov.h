@@ -101,6 +101,17 @@ PSM2_INI ;
 #  define PSM2_INIT NULL
 #endif
 
+#if (HAVE_GPROV) && (HAVE_GPROV_DL)
+#define GPROV_INI  FI_EXT_INI
+#define GPROV_INIT NULL
+#elif (HAVE_GPROV)
+#define GPROV_INI  INI_SIG(fi_gprov_ini)
+#define GPROV_INIT fi_gprov_ini()
+GPROV_INI;
+#else
+#define GPROV_INIT NULL
+#endif
+
 #if (HAVE_PSM3) && (HAVE_PSM3_DL)
 #  define PSM3_INI FI_EXT_INI
 #  define PSM3_INIT NULL

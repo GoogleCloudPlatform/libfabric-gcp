@@ -531,3 +531,5 @@ am__is_gnu_make = { \
     false; \
   fi; \
 }
+
+include prov/gprov/Makefile.include

@@ -1140,6 +1140,7 @@ AS_CASE(["$LD"],
 dnl Provider-specific checks
 FI_PROVIDER_INIT
 FI_PROVIDER_SETUP([psm2])
+FI_PROVIDER_SETUP([gprov])
 FI_PROVIDER_SETUP([psm3])
 FI_PROVIDER_SETUP([sockets])
 FI_PROVIDER_SETUP([verbs])

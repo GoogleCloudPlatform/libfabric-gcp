@@ -464,8 +464,18 @@ static struct fi_provider *ofi_get_hook(const char *name)
 static void ofi_ordered_provs_init(void)
 {
 	char *ordered_prov_names[] = {
-		"efa", "psm2", "opx", "usnic", "verbs", "cxi",
-		"psm3", "ucx", "ofi_rxm", "ofi_rxd", "shm",
+		"gprov",
+		"efa",
+		"psm2",
+		"opx",
+		"usnic",
+		"verbs",
+		"cxi",
+		"psm3",
+		"ucx",
+		"ofi_rxm",
+		"ofi_rxd",
+		"shm",
 
 		/* Initialize the socket based providers last of the
 		 * standard providers.  This will result in them being
@@ -473,15 +483,23 @@ static void ofi_ordered_provs_init(void)
 		 */
 
 		/* Before you add ANYTHING here, read the comment above!!! */
-		"udp", "tcp", "sockets", "net", /* NOTHING GOES HERE! */
+		"udp",
+		"tcp",
+		"sockets",
+		"net", /* NOTHING GOES HERE! */
 		/* Seriously, read it! */
 
 		/* These are hooking providers only.  Their order
 		 * doesn't matter
 		 */
-		"ofi_hook_perf", "ofi_hook_trace", "ofi_hook_profile",
-		"ofi_hook_monitor", "ofi_hook_debug",
-		"ofi_hook_noop", "ofi_hook_hmem", "ofi_hook_dmabuf_peer_mem",
+		"ofi_hook_perf",
+		"ofi_hook_trace",
+		"ofi_hook_profile",
+		"ofi_hook_monitor",
+		"ofi_hook_debug",
+		"ofi_hook_noop",
+		"ofi_hook_hmem",
+		"ofi_hook_dmabuf_peer_mem",
 
 		/* So do the offload providers. */
 		"off_coll",
@@ -977,6 +995,7 @@ void fi_ini(void)
 
 	ofi_load_dl_prov();
 
+	ofi_register_provider(GPROV_INIT, NULL);
 	ofi_register_provider(PSM3_INIT, NULL);
 	ofi_register_provider(PSM2_INIT, NULL);
 	ofi_register_provider(CXI_INIT, NULL);

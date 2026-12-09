@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Google LLC. All rights reserved.
+#
+# This software is available to you under a choice of one of two
+# licenses: GNU General Public License (GPL) Version 2, available from
+# the file COPYING in the main directory of this source tree, or the
+# BSD 2-Clause license (SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only).
+
+if HAVE_GPROV
+_gprov_files = \
+	prov/gprov/src/gprov.h \
+	prov/gprov/src/gprov_tuning.h \
+	prov/gprov/src/gprov_tuning.c \
+	prov/gprov/src/gprov_init.c \
+	prov/gprov/src/gprov_scale_policy.c \
+	prov/gprov/src/gprov_fabric.c \
+	prov/gprov/src/gprov_domain.c \
+	prov/gprov/src/gprov_eq.c \
+	prov/gprov/src/gprov_ep.c
+
+if HAVE_GPROV_DL
+pkglib_LTLIBRARIES += libgprov-fi.la
+libgprov_fi_la_SOURCES = $(_gprov_files) $(common_srcs)
+libgprov_fi_la_LIBADD = $(linkback) $(gprov_LIBS)
+libgprov_fi_la_LDFLAGS = -module -avoid-version -shared -export-dynamic
+libgprov_fi_la_DEPENDENCIES = $(linkback)
+else
+src_libfabric_la_SOURCES += $(_gprov_files)
+src_libfabric_la_LIBADD += $(gprov_LIBS)
+endif
+
+endif HAVE_GPROV

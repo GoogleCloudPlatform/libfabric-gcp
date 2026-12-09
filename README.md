@@ -1,3 +1,16 @@
+# libfabric-gcp
+
+`libfabric-gcp` is Google Cloud's distribution of
+[Open Fabrics Interfaces (libfabric)](https://github.com/ofiwg/libfabric)
+including the `gprov` meta-provider for Google Cloud RDMA workloads.
+
+This repository is dual-licensed under the BSD 2-Clause License or GNU General
+Public License (GPL) Version 2 (see [COPYING](COPYING)), matching upstream
+`ofiwg/libfabric`. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution
+guidelines.
+
+---
+
 [![Build Checks](https://github.com/ofiwg/libfabric/actions/workflows/pr-ci.yml/badge.svg)](https://github.com/ofiwg/libfabric/actions/workflows/pr-ci.yml)
 [<img alt="libfabric Coverity scan build status" src="https://scan.coverity.com/projects/4274/badge.svg"/>](https://scan.coverity.com/projects/4274)
 [<img alt="libfabric main branch AppVeyor CI status" src="https://ci.appveyor.com/api/projects/status/github/ofiwg/libfabric?svg=true"/>](https://ci.appveyor.com/api/projects/status/github/ofiwg/libfabric)
