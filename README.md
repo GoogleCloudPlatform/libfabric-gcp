@@ -9,6 +9,22 @@ Public License (GPL) Version 2 (see [COPYING](COPYING)), matching upstream
 `ofiwg/libfabric`. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution
 guidelines.
 
+## Privacy & Telemetry
+
+`libfabric-gcp` (including the `gprov` meta-provider) is an unprivileged
+userspace networking library running strictly inside customer guest VMs. It
+does **not** collect, store, or transmit any user, customer, or telemetry data
+to Google.
+
+## Disabling or Uninstalling `gprov`
+
+- **Disable at runtime:** Select a native Libfabric provider directly via
+  `FI_PROVIDER="verbs;ofi_rxm"` or `FI_PROVIDER=psm3`, or exclude `gprov` with
+  `FI_PROVIDER="^gprov"`.
+- **Disable at build time:** Pass `--enable-gprov=no` to `./configure`.
+- **Uninstall:** Run `make uninstall` (for source builds) or remove the package
+  via your package manager (e.g., `spack uninstall libfabric`).
+
 ---
 
 [![Build Checks](https://github.com/ofiwg/libfabric/actions/workflows/pr-ci.yml/badge.svg)](https://github.com/ofiwg/libfabric/actions/workflows/pr-ci.yml)
