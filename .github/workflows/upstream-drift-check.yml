@@ -1,0 +1,116 @@
+name: Upstream Drift Check
+
+on:
+  schedule:
+    # Weekly Monday 14:00 UTC dry-run check against upstream ofiwg/libfabric
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'Upstream ofiwg/libfabric branch or tag to test/sync (e.g. main or v2.8.0)'
+        required: false
+        default: 'main'
+        type: string
+      open_pr:
+        description: 'Open a Draft PR merging upstream_ref into main (manual dispatch only)'
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+jobs:
+  drift-check:
+    name: Dry-run merge & compile against upstream
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout main with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf automake build-essential libibverbs-dev \
+            libnl-3-dev libnl-route-3-dev libnuma-dev librdmacm-dev \
+            libtool libudev-dev pkg-config uuid-dev
+
+      - name: Fetch upstream and dry-run merge
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref || 'main' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/ofiwg/libfabric.git
+          git fetch --tags upstream "$UPSTREAM_REF"
+          TARGET_SHA="$(git rev-parse FETCH_HEAD)"
+          echo "Testing merge of ofiwg/libfabric@${UPSTREAM_REF} (${TARGET_SHA}) into main..."
+          if ! git merge --no-commit --no-ff "$TARGET_SHA"; then
+            echo "::error::Merge conflicts detected against ofiwg/libfabric@${UPSTREAM_REF}"
+            git status --short
+            exit 1
+          fi
+          echo "Clean merge against ofiwg/libfabric@${UPSTREAM_REF} (${TARGET_SHA})!"
+
+      - name: Compile merged tree with gprov enabled
+        run: |
+          set -euo pipefail
+          ./autogen.sh
+          ./configure --prefix="$PWD/install" --enable-gprov --enable-verbs --enable-rxm --enable-psm3
+          make -j"$(nproc)"
+          make install
+          "$PWD/install/bin/fi_info" -l | grep -qw "gprov"
+
+  open-sync-pr:
+    name: Open Draft Upstream Sync PR
+    needs: drift-check
+    if: github.event_name == 'workflow_dispatch' && inputs.open_pr == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout main with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream ref locally
+        id: merge
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref || 'main' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/ofiwg/libfabric.git
+          git fetch --tags upstream "$UPSTREAM_REF"
+          TARGET_SHA="$(git rev-parse FETCH_HEAD)"
+          SAFE_REF="$(echo "$UPSTREAM_REF" | tr '/:@ ' '----')"
+          echo "branch=sync/upstream-${SAFE_REF}" >> "$GITHUB_OUTPUT"
+          echo "upstream_ref=${UPSTREAM_REF}" >> "$GITHUB_OUTPUT"
+          echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+          git merge --no-ff -m "Merge upstream ofiwg/libfabric ${UPSTREAM_REF} (${TARGET_SHA})" "$TARGET_SHA"
+
+      - name: Create Draft Pull Request
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+        with:
+          branch: ${{ steps.merge.outputs.branch }}
+          base: main
+          draft: true
+          title: "chore: sync upstream ofiwg/libfabric ${{ steps.merge.outputs.upstream_ref }}"
+          body: |
+            Automated upstream sync merging `ofiwg/libfabric@${{ steps.merge.outputs.upstream_ref }}` (`${{ steps.merge.outputs.target_sha }}`) into `main`.
+
+            ### Maintainer Checklist Before Merging
+            - [ ] Verify all external commits originate verbatim from `ofiwg/libfabric` and handle CLA review for upstream commits.
+            - [ ] Verify GCP CI, CodeQL, and internal qualification tests pass.
+            - [ ] Confirm no unintended changes to `prov/gprov/`, `README.md`, `SECURITY.md`, or `.github/workflows/`.
