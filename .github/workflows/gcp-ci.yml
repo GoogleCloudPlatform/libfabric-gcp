@@ -64,11 +64,17 @@ jobs:
           ./configure --prefix="$PWD/install" ${{ env.GCP_CONFIGURE_FLAGS }}
           make -j"$(nproc)"
           make install
-          "$PWD/install/bin/fi_info" -l | tee fi_info_list.txt
-          grep -qw "gprov" fi_info_list.txt
-          grep -qw "verbs" fi_info_list.txt
-          grep -qw "ofi_rxm" fi_info_list.txt
-          grep -qw "psm3" fi_info_list.txt
+          "$PWD/install/bin/fi_info" -l | tee fi_info_default.txt
+          grep -qw "gprov" fi_info_default.txt
+
+          FI_PROVIDER="^gprov" "$PWD/install/bin/fi_info" -l | tee fi_info_disabled.txt
+          if grep -qw "gprov" fi_info_disabled.txt; then
+            echo "ERROR: gprov remained active with FI_PROVIDER=^gprov"
+            exit 1
+          fi
+          grep -qw "verbs" fi_info_disabled.txt
+          grep -qw "ofi_rxm" fi_info_disabled.txt
+          grep -qw "psm3" fi_info_disabled.txt
 
       - name: Verify build-time disable (--enable-gprov=no)
         if: matrix.cc == 'gcc'
@@ -119,3 +125,5 @@ jobs:
           make install
           "$PWD/install-asan/bin/fi_info" -l | tee fi_info_asan.txt
           grep -qw "gprov" fi_info_asan.txt
+          FI_PROVIDER="^gprov" "$PWD/install-asan/bin/fi_info" -l | tee fi_info_asan_disabled.txt
+          grep -qw "verbs" fi_info_asan_disabled.txt
