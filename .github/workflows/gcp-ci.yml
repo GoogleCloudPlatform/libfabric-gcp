@@ -1,0 +1,141 @@
+name: GCP CI
+
+on:
+  push:
+    branches: [ "main", "release/**" ]
+  pull_request:
+    branches: [ "main", "release/**" ]
+
+permissions: {}
+
+concurrency:
+  group: gcp-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APT_PACKAGES: >-
+    autoconf
+    automake
+    build-essential
+    clang
+    libibverbs-dev
+    libnl-3-dev
+    libnl-route-3-dev
+    libnuma-dev
+    librdmacm-dev
+    libtool
+    libudev-dev
+    pkg-config
+    uuid-dev
+  GCP_CONFIGURE_FLAGS: >-
+    --enable-only
+    --enable-gprov
+    --enable-verbs
+    --enable-rxm
+    --enable-psm3
+    --enable-shm
+    --enable-tcp
+    --enable-udp
+
+jobs:
+  build-hardened:
+    name: Build hardened (${{ matrix.cc }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [ gcc, clang ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ env.APT_PACKAGES }}
+
+      - name: Build and verify gprov with Level 1 hardening flags
+        env:
+          CC: ${{ matrix.cc }}
+          CFLAGS: "-O2 -g -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
+          LDFLAGS: "-Wl,-z,relro,-z,now"
+        run: |
+          set -euo pipefail
+          ./autogen.sh
+          ./configure --prefix="$PWD/install" ${{ env.GCP_CONFIGURE_FLAGS }}
+          make -j"$(nproc)"
+          make install
+
+          "$PWD/install/bin/fi_info" -l | tee fi_info_list.txt
+          grep -qw "gprov" fi_info_list.txt
+          grep -qw "verbs" fi_info_list.txt
+          grep -qw "ofi_rxm" fi_info_list.txt
+          grep -qw "psm3" fi_info_list.txt
+
+          FI_PROVIDER="^gprov" "$PWD/install/bin/fi_info" | tee fi_info_disabled.txt
+          if grep -q "^provider: gprov$" fi_info_disabled.txt; then
+            echo "ERROR: gprov remained active with FI_PROVIDER=^gprov"
+            exit 1
+          fi
+          grep -q "^provider: tcp$" fi_info_disabled.txt
+
+      - name: Verify build-time disable (--enable-gprov=no)
+        if: matrix.cc == 'gcc'
+        env:
+          CC: gcc
+          CFLAGS: "-O2 -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
+          LDFLAGS: "-Wl,-z,relro,-z,now"
+        run: |
+          set -euo pipefail
+          make distclean
+          ./configure --prefix="$PWD/install-nogprov" --enable-only --enable-gprov=no --enable-verbs --enable-rxm --enable-psm3
+          make -j"$(nproc)"
+          make install
+          "$PWD/install-nogprov/bin/fi_info" -l | tee fi_info_nogprov.txt
+          if grep -qw "gprov" fi_info_nogprov.txt; then
+            echo "ERROR: gprov remained enabled with --enable-gprov=no"
+            exit 1
+          fi
+
+  build-sanitizers:
+    name: Build ASan + UBSan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ env.APT_PACKAGES }}
+
+      - name: Build and smoke-test gprov under ASan + UBSan
+        env:
+          CC: clang
+          CFLAGS: "-O1 -g -fno-omit-frame-pointer -fno-sanitize-recover=all -fsanitize-recover=shift-base"
+          ASAN_OPTIONS: "detect_leaks=0:halt_on_error=1"
+        run: |
+          set -euo pipefail
+          ./autogen.sh
+          ./configure --prefix="$PWD/install-asan" ${{ env.GCP_CONFIGURE_FLAGS }} --enable-asan --enable-ubsan
+          make -j"$(nproc)"
+          make install
+
+          cat <<'EOF' > "$PWD/ubsan.supp"
+          # Linux kernel UAPI header <linux/ethtool.h> ethtool_cmd_speed() shifts u16 65535 << 16
+          shift-base:/usr/include/linux/ethtool.h
+          EOF
+          export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1:suppressions=$PWD/ubsan.supp"
+
+          "$PWD/install-asan/bin/fi_info" -l | tee fi_info_asan.txt
+          grep -qw "gprov" fi_info_asan.txt
+          FI_PROVIDER="^gprov" "$PWD/install-asan/bin/fi_info" | tee fi_info_asan_disabled.txt
+          grep -q "^provider: tcp$" fi_info_asan_disabled.txt

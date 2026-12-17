@@ -1,10 +1,11 @@
-# Reporting Security Issues
+# Security Policy
 
-The libfabric team and community take security bugs in libfabric seriously. We appreciate your efforts to responsibly disclose your findings, and will make every effort to acknowledge your contributions.
+To report a security issue, please use [https://g.co/vulnz](https://g.co/vulnz).
 
-To report a security issue, please use the GitHub Security Advisory ["Report a Vulnerability"](https://github.com/ofiwg/libfabric/security) tab.
+We use g.co/vulnz for our intake, and do coordination and disclosure here on
+GitHub (including using GitHub Security Advisory). The Google Security Team will
+respond within 5 working days of your report on g.co/vulnz.
 
-The libfabric team will send a response indicating the next steps in handling your report. After the initial reply to your report, the security team will keep you informed of the progress towards a fix, and may ask for additional information or guidance.
-
-Report security bugs in third-party modules to the team maintaining the module.
-
+For vulnerabilities specific to upstream `ofiwg/libfabric` (unrelated to `gprov`
+or Google Cloud), you may also report directly to
+[ofiwg/libfabric Security](https://github.com/ofiwg/libfabric/security).
