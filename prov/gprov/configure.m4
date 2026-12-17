@@ -6,11 +6,7 @@ dnl the file COPYING in the main directory of this source tree, or the
 dnl BSD 2-Clause license (SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only).
 
 AC_DEFUN([FI_GPROV_CONFIGURE], [
-	gprov_happy=1
-	AS_IF([test $gprov_happy -eq 1], [
-		AC_DEFINE([HAVE_GPROV], [1], [Define to 1 if the gprov provider is enabled])
-		$1
-	], [
-		$2
-	])
+	gprov_h_happy=0
+	AS_IF([test x"$enable_gprov" != x"no"], [gprov_h_happy=1])
+	AS_IF([test $gprov_h_happy -eq 1], [$1], [$2])
 ])
