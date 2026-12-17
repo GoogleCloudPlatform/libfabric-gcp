@@ -56,7 +56,7 @@ jobs:
       - name: Build and verify gprov with Level 1 hardening flags
         env:
           CC: ${{ matrix.cc }}
-          CFLAGS: "-O2 -g -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
+          CFLAGS: "-O2 -g -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
           LDFLAGS: "-Wl,-z,relro,-z,now"
         run: |
           set -euo pipefail
@@ -64,23 +64,25 @@ jobs:
           ./configure --prefix="$PWD/install" ${{ env.GCP_CONFIGURE_FLAGS }}
           make -j"$(nproc)"
           make install
-          "$PWD/install/bin/fi_info" -l | tee fi_info_default.txt
-          grep -qw "gprov" fi_info_default.txt
 
-          FI_PROVIDER="^gprov" "$PWD/install/bin/fi_info" -l | tee fi_info_disabled.txt
-          if grep -qw "gprov" fi_info_disabled.txt; then
+          "$PWD/install/bin/fi_info" -l | tee fi_info_list.txt
+          grep -qw "gprov" fi_info_list.txt
+          grep -qw "verbs" fi_info_list.txt
+          grep -qw "ofi_rxm" fi_info_list.txt
+          grep -qw "psm3" fi_info_list.txt
+
+          FI_PROVIDER="^gprov" "$PWD/install/bin/fi_info" | tee fi_info_disabled.txt
+          if grep -q "^provider: gprov$" fi_info_disabled.txt; then
             echo "ERROR: gprov remained active with FI_PROVIDER=^gprov"
             exit 1
           fi
-          grep -qw "verbs" fi_info_disabled.txt
-          grep -qw "ofi_rxm" fi_info_disabled.txt
-          grep -qw "psm3" fi_info_disabled.txt
+          grep -q "^provider: tcp$" fi_info_disabled.txt
 
       - name: Verify build-time disable (--enable-gprov=no)
         if: matrix.cc == 'gcc'
         env:
           CC: gcc
-          CFLAGS: "-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
+          CFLAGS: "-O2 -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security"
           LDFLAGS: "-Wl,-z,relro,-z,now"
         run: |
           set -euo pipefail
@@ -125,5 +127,5 @@ jobs:
           make install
           "$PWD/install-asan/bin/fi_info" -l | tee fi_info_asan.txt
           grep -qw "gprov" fi_info_asan.txt
-          FI_PROVIDER="^gprov" "$PWD/install-asan/bin/fi_info" -l | tee fi_info_asan_disabled.txt
-          grep -qw "verbs" fi_info_asan_disabled.txt
+          FI_PROVIDER="^gprov" "$PWD/install-asan/bin/fi_info" | tee fi_info_asan_disabled.txt
+          grep -q "^provider: tcp$" fi_info_asan_disabled.txt
