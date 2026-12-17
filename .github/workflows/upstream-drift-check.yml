@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           ./autogen.sh
-          ./configure --prefix="$PWD/install" --enable-gprov --enable-verbs --enable-rxm --enable-psm3
+          ./configure --prefix="$PWD/install" --enable-only --enable-gprov --enable-verbs --enable-rxm --enable-psm3
           make -j"$(nproc)"
           make install
           "$PWD/install/bin/fi_info" -l | grep -qw "gprov"
