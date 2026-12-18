@@ -9,6 +9,39 @@ Public License (GPL) Version 2 (see [COPYING](COPYING)), matching upstream
 `ofiwg/libfabric`. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution
 guidelines.
 
+## Quick Install & Usage (Google Cloud H4D)
+
+On Google Cloud H4D instances (Rocky Linux 8 / Rocky Linux 9) with Cloud RDMA, install the Intel Rendezvous (RV) kernel module (`/dev/rv`) and `libfabric-gcp` into `/opt/libfabric` on every compute node:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/GoogleCloudPlatform/libfabric-gcp/release/v2.6-gcp/contrib/gcp/install_gprov.sh | bash
+```
+
+Pass `--no-rv` if `/dev/rv` and `iefs-kernel-updates-devel` are already installed on the node, or `--prefix <dir>` to install into a custom directory (non-root installs work without `sudo` when `--no-rv`, a user-writable `--prefix`, and pre-installed build tools are used; e.g. `curl -fsSL ... | bash -s -- --no-rv --prefix "$HOME/libfabric"`).
+
+### Verify the installation
+
+```bash
+test -e /dev/rv && echo "RV module loaded"
+LD_LIBRARY_PATH="/opt/libfabric/lib:${LD_LIBRARY_PATH:-}" /opt/libfabric/bin/fi_info -p gprov
+```
+
+### Run Intel MPI with `gprov`
+
+Point Intel MPI (2021.17.2 or later) to `/opt/libfabric`. Intel MPI uses `gprov` as the default provider automatically (optionally set `I_MPI_OFI_PROVIDER="gprov"` to specify it explicitly):
+
+```bash
+export LD_LIBRARY_PATH="/opt/libfabric/lib:${LD_LIBRARY_PATH:-}"
+export I_MPI_OFI_LIBRARY="/opt/libfabric/lib/libfabric.so"
+export I_MPI_OFI_LIBRARY_INTERNAL=0
+export I_MPI_FABRICS="shm:ofi"
+
+mpirun -n TOTAL_PROCESSES -ppn PROCESSES_PER_NODE \
+  -hostfile HOST_FILE ./YOUR_APPLICATION
+```
+
+If migrating from an existing RxM or PSM3 script, clear any legacy `FI_PROVIDER`, `FI_PROVIDER_PATH`, `FI_UNIVERSE_SIZE`, `PSM3_*`, `FI_OFI_RXM_*`, `FI_VERBS_*`, `FI_PSM3_*`, or `IRDMA_*` exports first so they do not override `gprov`.
+
 ## Privacy & Telemetry
 
 `libfabric-gcp` (including the `gprov` meta-provider) is an unprivileged
