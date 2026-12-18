@@ -162,6 +162,43 @@ A more comprehensive test package is available via the fabtests package.
 
 ## Providers
 
+### gprov
+
+***
+
+The `gprov` provider is Google Cloud's meta-provider for Google Cloud RDMA
+workloads. It exposes a unified Libfabric interface (`verbs;ofi_rxm;gprov` and
+`psm3;gprov`) and delegates to either `verbs;ofi_rxm` or `psm3` based on job
+scale or explicit configuration:
+
+- `verbs;ofi_rxm` (mode `0`): selected at small-to-medium scale, when the
+  estimated per-node connection ceiling is below `FI_GPROV_MAX_QP` (default
+  `800000`).
+- `psm3` (mode `1`): selected at larger scale, when the estimated connection
+  ceiling meets or exceeds `FI_GPROV_MAX_QP`, to avoid queue-pair exhaustion
+  (also automatically selected for detected `star-ccm+`/`starccm+` binaries).
+
+By default, `gprov` reads the cluster-global rank count from supported MPI and
+job launchers (Open MPI/PRRTE, Intel MPI/Hydra, or Slurm via
+`SLURM_STEP_NUM_TASKS`, defaulting to `verbs;ofi_rxm` for standalone processes)
+to select a single backend without cross-backend fallback. You can override the
+backend explicitly with `FI_GPROV_MODE` (`0` for `verbs;ofi_rxm`, `1` for
+`psm3`) or via provider filters such as `FI_PROVIDER`.
+
+When active, `gprov` applies baseline Google Cloud RDMA (`irdma`) platform
+defaults and exposes unified `FI_GPROV_*` tuning variables (rendezvous
+threshold, inline size, TX/RX queue depths, CQ size, MR cache size, and
+interface selection) while preserving explicit backend-specific overrides and
+enforcing hardware and coupled parameter limits. Run `fi_info -g gprov` to list
+the available `FI_GPROV_*` parameters. See
+[Disabling or Uninstalling `gprov`](#disabling-or-uninstalling-gprov) above to
+disable it at runtime or build time.
+
+#### Dependencies
+
+- Requires `verbs` and `ofi_rxm`, and/or `psm3` (with optional `rv` kernel
+  module support for `psm3`), depending on the backend(s) used.
+
 ### opx
 
 ***
