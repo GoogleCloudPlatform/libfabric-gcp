@@ -615,6 +615,10 @@ static void gprov_validate_coupled_env(bool user_locked_rxm_buf,
 			   cqes, min_cqes, wqes, PSM3_CQ_OVERHEAD_ENTRIES);
 	}
 
+	/* Unconditionally disable ofi_rxm SRX when gprov is active */
+	setenv("FI_OFI_RXM_USE_SRX", "0", 1);
+	GPROV_LOG("Forced FI_OFI_RXM_USE_SRX=0");
+
 	/*
 	 * Coupled Clamp 3:
 	 * Clamp FI_UNIVERSE_SIZE so ofi_rxm's shared MSG CQ does not exceed
