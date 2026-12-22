@@ -126,20 +126,23 @@ static bool gprov_parse_bool(const char *str)
  *   - xform_clamp_u16  ([0, 65535]): Clamps FI_OFI_RXM_BUFFER_SIZE so large
  *     FI_GPROV_RNDV_THRESH values do not cause bounce-buffer OOM.
  */
-#define DEFINE_CLAMP_FUNC(suffix, max_val)                                 \
+#define DEFINE_CLAMP_FUNC(suffix, max_val, target_env)                     \
 	static int xform_clamp_##suffix(const char *in_val, char *out_buf, \
 					size_t out_len)                    \
 	{                                                                  \
 		size_t val = 0;                                            \
 		if (!gprov_parse_size(in_val, &val))                       \
 			return -FI_EINVAL;                                 \
-		if (val > (max_val))                                       \
+		if (val > (max_val)) {                                     \
+			GPROV_WARN("Clamped %s from %zu to %d (max=%d)",   \
+				   target_env, val, (max_val), (max_val)); \
 			val = (max_val);                                   \
+		}                                                          \
 		snprintf(out_buf, out_len, "%zu", val);                    \
 		return 0;                                                  \
 	}
 
-DEFINE_CLAMP_FUNC(u16, 65535)
+DEFINE_CLAMP_FUNC(u16, 65535, "FI_OFI_RXM_BUFFER_SIZE")
 
 /*
  * Clamps an inline-size target variable to IRDMA_MAX_INLINE_DATA (216 bytes)
