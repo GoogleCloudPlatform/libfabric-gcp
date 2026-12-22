@@ -1,0 +1,179 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: sibam <msenapati@google.com>
+Date: Mon, 21 Dec 2026 22:35:52 +0000
+Subject: [PATCH 2/2] compat: add RH98 and RH99 support
+
+EL 9.8 and 9.9 backported the struct ib_dmah *dmah parameter to
+ib_device_ops.reg_user_mr() and added struct ib_dmah *dmah to
+struct ib_mr (upstream Linux commits d83edab562a4 and a272019a46c9).
+
+- Add REG_USER_MR_HAS_DMAH in drivers/infiniband/ulp/rv/rv_mr.c to pass
+  NULL for dmah and clear ib_mr->dmah = NULL.
+- Add compat/RH98/{compat.h,compat.c} and compat/RH99/{compat.h,compat.c}
+  with the RH97 flags plus REG_USER_MR_HAS_DMAH under #ifndef HAVE_MOFED.
+
+Upstream PR: https://github.com/intel/iefs-kernel-updates/pull/18
+
+Signed-off-by: sibam <msenapati@google.com>
+---
+ compat/RH98/compat.c              |  4 +++
+ compat/RH98/compat.h              | 47 +++++++++++++++++++++++++++++++
+ compat/RH99/compat.c              |  4 +++
+ compat/RH99/compat.h              | 47 +++++++++++++++++++++++++++++++
+ drivers/infiniband/ulp/rv/rv_mr.c |  6 ++++
+ 5 files changed, 108 insertions(+)
+ create mode 100644 compat/RH98/compat.c
+ create mode 100644 compat/RH98/compat.h
+ create mode 100644 compat/RH99/compat.c
+ create mode 100644 compat/RH99/compat.h
+
+diff --git a/compat/RH98/compat.c b/compat/RH98/compat.c
+new file mode 100644
+index 0000000..d601b67
+--- /dev/null
++++ b/compat/RH98/compat.c
+@@ -0,0 +1,4 @@
++// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
++/*
++ * Copyright(c) 2026 Intel Corporation.
++ */
+diff --git a/compat/RH98/compat.h b/compat/RH98/compat.h
+new file mode 100644
+index 0000000..7acca45
+--- /dev/null
++++ b/compat/RH98/compat.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause) */
++/*
++ * Copyright(c) 2026 Intel Corporation.
++ */
++#if !defined(RH98_COMPAT_H)
++#define RH98_COMPAT_H
++
++#define HAVE_FALLTHROUGH
++#define HAVE_ENUM_IB_UVERBS_ADVISE_MR_ADVICE
++#define HAVE_IB_DEVICE_OPS
++#define DEREG_MR_HAS_UDATA
++#define HAVE_MMU_NOTIFIER_RANGE
++#define UVERBS_DEVICE_NO_EVENTS_FILE_LIST
++#define HAVE_NEW_UVERBS_ASYNC_EVENT_FILE
++#define UVERBS_FILE_NO_EVENT_HANDLER
++#define UVERBS_FILE_HAS_DEFAULT_ASYNC_FILE
++#define UVERBS_FILE_HAVE_XARRAY_IDR
++#define UVERBS_FILE_NO_IDR_LOCK
++#define RDMA_LOOKUP_GET_UOBJECT_HAVE_ATTR
++#define TYPE_CLASS_NO_NEEDS_KFREE_RCU
++#define IB_UMEM_GET_WITH_DEVICE
++#define IB_CLIENT_ADD_RETURN_INT
++#define MMU_NOTIFIER_RANGE_START_USES_MMU_NOTIFIER_RANGE
++#define IB_UMEM_HAS_NO_NMAP
++#define MODULE_IMPORT_NS_DMA_BUF_FOR_INTEL_GPU_DIRECT
++#define NEED_CLASS_DEVNODE_CONST_DEVICE
++#define HAVE_CLASS_MODULE_CLASS_CREATE
++
++#define HAVE_STRUCT_IB_UVERBS_FILE
++#define HAVE_FUNC_UVERBS_TRY_LOCK_OBJECT
++#define NEED_FUNC_IB_COPY_PATH_REC_FROM_USER
++
++#ifndef HAVE_MOFED
++#define HAVE_ATOMIC_FETCH_ADD_UNLESS
++#define HAVE_XARRAY
++#define IB_CM_LISTEN_WITHOUT_MASK
++#define REG_USER_MR_HAS_DMAH
++#else
++#define MOFED_VERSION(a, b) (((a) << 8) + (b))
++#if MOFED_VERSION(MOFED_MJVER, MOFED_MINVER) >= MOFED_VERSION(23, 7)
++#define IB_CM_LISTEN_WITHOUT_MASK
++#endif
++#endif
++
++#include "compat_common.h"
++
++#endif /* RH98_COMPAT_H */
+diff --git a/compat/RH99/compat.c b/compat/RH99/compat.c
+new file mode 100644
+index 0000000..d601b67
+--- /dev/null
++++ b/compat/RH99/compat.c
+@@ -0,0 +1,4 @@
++// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
++/*
++ * Copyright(c) 2026 Intel Corporation.
++ */
+diff --git a/compat/RH99/compat.h b/compat/RH99/compat.h
+new file mode 100644
+index 0000000..cb53f52
+--- /dev/null
++++ b/compat/RH99/compat.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause) */
++/*
++ * Copyright(c) 2026 Intel Corporation.
++ */
++#if !defined(RH99_COMPAT_H)
++#define RH99_COMPAT_H
++
++#define HAVE_FALLTHROUGH
++#define HAVE_ENUM_IB_UVERBS_ADVISE_MR_ADVICE
++#define HAVE_IB_DEVICE_OPS
++#define DEREG_MR_HAS_UDATA
++#define HAVE_MMU_NOTIFIER_RANGE
++#define UVERBS_DEVICE_NO_EVENTS_FILE_LIST
++#define HAVE_NEW_UVERBS_ASYNC_EVENT_FILE
++#define UVERBS_FILE_NO_EVENT_HANDLER
++#define UVERBS_FILE_HAS_DEFAULT_ASYNC_FILE
++#define UVERBS_FILE_HAVE_XARRAY_IDR
++#define UVERBS_FILE_NO_IDR_LOCK
++#define RDMA_LOOKUP_GET_UOBJECT_HAVE_ATTR
++#define TYPE_CLASS_NO_NEEDS_KFREE_RCU
++#define IB_UMEM_GET_WITH_DEVICE
++#define IB_CLIENT_ADD_RETURN_INT
++#define MMU_NOTIFIER_RANGE_START_USES_MMU_NOTIFIER_RANGE
++#define IB_UMEM_HAS_NO_NMAP
++#define MODULE_IMPORT_NS_DMA_BUF_FOR_INTEL_GPU_DIRECT
++#define NEED_CLASS_DEVNODE_CONST_DEVICE
++#define HAVE_CLASS_MODULE_CLASS_CREATE
++
++#define HAVE_STRUCT_IB_UVERBS_FILE
++#define HAVE_FUNC_UVERBS_TRY_LOCK_OBJECT
++#define NEED_FUNC_IB_COPY_PATH_REC_FROM_USER
++
++#ifndef HAVE_MOFED
++#define HAVE_ATOMIC_FETCH_ADD_UNLESS
++#define HAVE_XARRAY
++#define IB_CM_LISTEN_WITHOUT_MASK
++#define REG_USER_MR_HAS_DMAH
++#else
++#define MOFED_VERSION(a, b) (((a) << 8) + (b))
++#if MOFED_VERSION(MOFED_MJVER, MOFED_MINVER) >= MOFED_VERSION(23, 7)
++#define IB_CM_LISTEN_WITHOUT_MASK
++#endif
++#endif
++
++#include "compat_common.h"
++
++#endif /* RH99_COMPAT_H */
+diff --git a/drivers/infiniband/ulp/rv/rv_mr.c b/drivers/infiniband/ulp/rv/rv_mr.c
+index c321513..9cd7a52 100644
+--- a/drivers/infiniband/ulp/rv/rv_mr.c
++++ b/drivers/infiniband/ulp/rv/rv_mr.c
+@@ -677,6 +677,9 @@ int rv_drv_api_reg_mem(struct rv_user *rv,
+ 					       minfo->length,
+ 					       minfo->addr,
+ 					       minfo->access & ~IBV_ACCESS_RV,
++#ifdef REG_USER_MR_HAS_DMAH
++					       NULL,
++#endif
+ 					       &attrs.driver_udata);
+ #else
+ 	ib_mr = ib_pd->device->reg_user_mr(ib_pd, minfo->addr, minfo->length,
+@@ -705,6 +708,9 @@ int rv_drv_api_reg_mem(struct rv_user *rv,
+ 	ib_mr->device  = ib_pd->device;
+ 	ib_mr->pd      = ib_pd;
+ 	ib_mr->dm      = NULL;
++#ifdef REG_USER_MR_HAS_DMAH
++	ib_mr->dmah    = NULL;
++#endif
+ 	atomic_inc(&ib_pd->usecnt);
+ 	trace_rv_mr_info_reg(minfo->addr, minfo->length, minfo->access,
+ 			     ib_mr->lkey, ib_mr->rkey, ib_mr->iova,
