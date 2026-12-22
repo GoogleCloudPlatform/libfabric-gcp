@@ -53,6 +53,14 @@ IEFS_CHERRY_PICK_COMMITS=(
 	"c934ff2b82a05c051ad3168298d39e63a76e35ad" # PR #15: fix races between QP async drain timeout and late drain CQEs
 )
 
+# Temporary out-of-tree patches for iefs-kernel-updates until merged upstream.
+# Applied in order after IEFS_CHERRY_PICK_COMMITS.
+IEFS_OOT_PATCHES=(
+	"0001-do-update-makerpm-exit-nonzero-on-missing-compat.patch" # PR #17: exit non-zero when compat/<distro> is missing
+	"0002-compat-add-RH98-and-RH99-support.patch" # PR #18: RH98/RH99 compat + ib_dmah in reg_user_mr
+)
+IEFS_PATCH_BASE_URL="${IEFS_PATCH_BASE_URL:-https://raw.githubusercontent.com/GoogleCloudPlatform/libfabric-gcp/release/v2.6-gcp/contrib/gcp/patches/iefs-kernel-updates}"
+
 INSTALL_RV=true
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -139,6 +147,13 @@ if ${INSTALL_RV}; then
 	for commit in "${IEFS_CHERRY_PICK_COMMITS[@]}"; do
 		git -c user.name="rv-build" -c user.email="rv-build@localhost" cherry-pick "${commit}"
 	done
+	if [[ ${#IEFS_OOT_PATCHES[@]} -gt 0 ]]; then
+		for patch in "${IEFS_OOT_PATCHES[@]}"; do
+			echo "Downloading and applying OOT RV patch ${patch}..."
+			curl -fsSL --retry 3 --retry-delay 2 "${IEFS_PATCH_BASE_URL}/${patch}" -o "${WORK_DIR}/${patch}"
+			git -c user.name="rv-build" -c user.email="rv-build@localhost" am "${WORK_DIR}/${patch}"
+		done
+	fi
 	./do-update-makerpm.sh -S "${PWD}" -w "${PWD}/tmp"
 	# Use a fixed buildroot path without %{VERSION} so EL9 brp-strip skips /usr/lib/debug cleanly.
 	rpmbuild --rebuild \
